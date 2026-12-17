@@ -19,11 +19,13 @@ import { SNAPSHOT, asset } from './lib/env.js';
 function SharedDraw({ broadcast }) {
   const src = asset('draw/index.html') + '?site=1';
   if (broadcast) {
-    return <iframe src={src} title="Draw" allow="fullscreen" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, background: '#000' }} />;
+    return <iframe src={src} title="Draw" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, background: '#000' }} />;
   }
   return (
-    <div className="wrap-wide page">
-      <iframe src={src} title="Draw" allow="fullscreen" style={{ width: '100%', aspectRatio: '16 / 9', border: '1px solid rgba(217,180,106,.3)', display: 'block', background: '#000' }} />
+    <div className="wrap-wide" style={{ padding: '20px 0 56px' }}>
+      <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', background: '#000', overflow: 'hidden' }}>
+        <iframe src={src} title="Draw" allowFullScreen style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />
+      </div>
     </div>
   );
 }
