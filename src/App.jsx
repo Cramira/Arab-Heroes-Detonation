@@ -1,0 +1,106 @@
+import { lazy, Suspense } from 'react';
+import { RouterProvider, useRouter, match, useQuery } from './lib/router.jsx';
+import { LangProvider, useT } from './lib/i18n.jsx';
+import { DataProvider, AuthProvider, useData } from './lib/data.jsx';
+import { ToastProvider, ConfirmProvider } from './components/ui.jsx';
+import { Header, Footer } from './components/brand.jsx';
+import Home from './pages/Home.jsx';
+import BracketPage from './pages/BracketPage.jsx';
+import Schedule from './pages/Schedule.jsx';
+import { TeamsPage, TeamPage, PlayersPage } from './pages/Teams.jsx';
+import MatchPage from './pages/MatchPage.jsx';
+import Rules from './pages/Rules.jsx';
+import Register from './pages/Register.jsx';
+import DrawPage from './pages/DrawPage.jsx';
+import { SNAPSHOT, asset } from './lib/env.js';
+
+// The shared preview (SNAPSHOT) shows the standalone draw page kept in the artifact's draw/ folder
+// instead of DrawPage. This change was made in the shared copy.
+function SharedDraw({ broadcast }) {
+  const src = asset('draw/index.html') + '?site=1';
+  if (broadcast) {
+    return <iframe src={src} title="Draw" allow="fullscreen" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, background: '#000' }} />;
+  }
+  return (
+    <div className="wrap-wide page">
+      <iframe src={src} title="Draw" allow="fullscreen" style={{ width: '100%', aspectRatio: '16 / 9', border: '1px solid rgba(217,180,106,.3)', display: 'block', background: '#000' }} />
+    </div>
+  );
+}
+
+const StaffApp = SNAPSHOT ? null : lazy(() => import('./staff/StaffApp.jsx'));
+
+const ROUTES = [
+  ['/', Home],
+  ['/bracket', BracketPage],
+  ['/bracket/:stageId', BracketPage],
+  ['/schedule', Schedule],
+  ['/teams', TeamsPage],
+  ['/teams/:id', TeamPage],
+  ['/players', PlayersPage],
+  ['/match/:stageId/:matchId', MatchPage],
+  ['/rules', Rules],
+  ['/register', Register],
+  ['/draw', SNAPSHOT ? SharedDraw : DrawPage],
+].filter(([p]) => !(SNAPSHOT && p === '/register'));
+
+function NotFound() {
+  const t = useT();
+  return (
+    <div className="wrap page">
+      <h1 className="page-title">{t('Page not found')}</h1>
+      <p className="dim" style={{ marginTop: 12 }}>{t('This page does not exist. Try the bracket or the schedule.')}</p>
+    </div>
+  );
+}
+
+function Loading() {
+  return <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center' }}><div className="spinner" /></div>;
+}
+
+function Site() {
+  const { path } = useRouter();
+  const query = useQuery();
+  const { state, error } = useData();
+  const t = useT();
+  if (StaffApp && (path === '/staff' || path.startsWith('/staff/'))) {
+    return <Suspense fallback={<Loading />}><StaffApp /></Suspense>;
+  }
+  if (!state) {
+    return error
+      ? <div className="wrap page"><h1 className="page-title">{t('Can’t reach the server')}</h1><p className="dim" style={{ marginTop: 12 }}>{error.message}</p></div>
+      : <Loading />;
+  }
+  if (path === '/draw' && query.get('broadcast')) return SNAPSHOT ? <SharedDraw broadcast /> : <DrawPage broadcast />;
+  let Page = NotFound;
+  let params = {};
+  for (const [pattern, C] of ROUTES) {
+    const p = match(pattern, path);
+    if (p) { Page = C; params = p; break; }
+  }
+  return (
+    <>
+      <Header />
+      <main style={{ minHeight: '70vh' }}><Page {...params} /></main>
+      <Footer />
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <RouterProvider>
+      <LangProvider>
+        <ToastProvider>
+          <ConfirmProvider>
+            <DataProvider>
+              <AuthProvider>
+                <Site />
+              </AuthProvider>
+            </DataProvider>
+          </ConfirmProvider>
+        </ToastProvider>
+      </LangProvider>
+    </RouterProvider>
+  );
+}

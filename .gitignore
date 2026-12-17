@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-artifact/
+# Database and uploaded images: private, never commit
+data/
+data-demo/
+tmp-test/
+*.log
+.env
+# Local tool settings and caches (they hold local paths): never commit
+.claude/
+.impeccable/
